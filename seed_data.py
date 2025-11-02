@@ -1,6 +1,9 @@
 from utils.db import get_candidates_collection, get_voters_collection, get_votes_collection
 from utils.face_utils import encode_face, save_face_encoding
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 def seed_candidates():
     candidates_collection = get_candidates_collection()

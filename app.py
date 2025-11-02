@@ -1,9 +1,12 @@
 from flask import Flask, render_template, Response, session
 import cv2
 import os
+from dotenv import load_dotenv
 from routes.auth import auth_bp
 from routes.vote import vote_bp
 from routes.admin import admin_bp
+
+load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SESSION_SECRET', 'dev-secret-key-change-in-production')
@@ -16,17 +19,17 @@ camera = None
 
 def get_camera():
     global camera
-    if camera is None or not camera.isOpened():
+    if camera is None:
         camera = cv2.VideoCapture(0)
-        camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-        camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        if camera.isOpened():
+            camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
     return camera
 
 def generate_frames():
     while True:
         cam = get_camera()
         success, frame = cam.read()
-        
         if not success:
             break
         else:

@@ -42,50 +42,54 @@ document.getElementById('verifyBtn').addEventListener('click', function() {
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
     const context = canvas.getContext('2d');
-    
-    canvas.width = 640;
-    canvas.height = 480;
-    
+    const verifyBtn = document.getElementById('verifyBtn');
+    const messageDiv = document.getElementById('message');
+
+    // Reduce the resolution for lighter uploads
+    canvas.width = 320;
+    canvas.height = 240;
+
+    // Draw the current video frame
     const img = new Image();
     img.src = video.src;
     img.onload = function() {
         context.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const imageData = canvas.toDataURL('image/jpeg');
-        
-        const data = {
-            image_data: imageData
-        };
-        
-        const verifyBtn = document.getElementById('verifyBtn');
-        verifyBtn.disabled = true;
-        verifyBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Verifying...';
-        
-        fetch('/verify_face', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(data)
-        })
-        .then(response => response.json())
-        .then(data => {
-            const messageDiv = document.getElementById('message');
-            if (data.success) {
-                messageDiv.innerHTML = `<div class="alert alert-success">${data.message}<br>Confidence: ${(data.confidence * 100).toFixed(2)}%</div>`;
-                setTimeout(() => {
-                    window.location.href = data.redirect;
-                }, 1500);
-            } else {
-                messageDiv.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+
+        // Convert to blob instead of base64 string
+        canvas.toBlob(function(blob) {
+            const formData = new FormData();
+            formData.append('image', blob, 'face.jpg');
+
+            // Disable button and show spinner
+            verifyBtn.disabled = true;
+            verifyBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Verifying...';
+            messageDiv.innerHTML = '';
+
+            fetch('/verify_face', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    messageDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            ${data.message}<br>
+                            Confidence: ${(data.confidence * 100).toFixed(2)}%
+                        </div>`;
+                    setTimeout(() => window.location.href = data.redirect, 1500);
+                } else {
+                    messageDiv.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+                }
                 verifyBtn.disabled = false;
                 verifyBtn.innerHTML = '<i class="bi bi-camera-fill"></i> Verify My Face';
-            }
-        })
-        .catch(error => {
-            document.getElementById('message').innerHTML = `<div class="alert alert-danger">Error: ${error}</div>`;
-            verifyBtn.disabled = false;
-            verifyBtn.innerHTML = '<i class="bi bi-camera-fill"></i> Verify My Face';
-        });
+            })
+            .catch(error => {
+                messageDiv.innerHTML = `<div class="alert alert-danger">Error: ${error}</div>`;
+                verifyBtn.disabled = false;
+                verifyBtn.innerHTML = '<i class="bi bi-camera-fill"></i> Verify My Face';
+            });
+        }, 'image/jpeg', 0.5); // reduce JPEG quality to 50%
     };
 });
 </script>
