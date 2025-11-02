@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Smart Voting System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body text-center p-5">
+                <h1 class="display-4 mb-4">
+                    <i class="bi bi-shield-check text-primary"></i>
+                    Welcome to Smart Voting System
+                </h1>
+                <p class="lead mb-4">
+                    Secure, authenticated voting using face recognition technology and Aadhar verification.
+                </p>
+                
+                <div class="row mt-5">
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <i class="bi bi-person-plus display-1 text-primary"></i>
+                                <h3 class="mt-3">Register</h3>
+                                <p>New voter? Register with your Aadhar and face photo.</p>
+                                <a href="/register" class="btn btn-primary btn-lg">
+                                    Register Now <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <i class="bi bi-box-arrow-in-right display-1 text-success"></i>
+                                <h3 class="mt-3">Vote</h3>
+                                <p>Already registered? Verify your identity and cast your vote.</p>
+                                <a href="/vote" class="btn btn-success btn-lg">
+                                    Vote Now <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <h5>How It Works</h5>
+                    <ol class="text-start mt-3">
+                        <li><strong>Register:</strong> Provide your Aadhar number and capture your photo</li>
+                        <li><strong>Verify:</strong> Enter your Aadhar number for voting</li>
+                        <li><strong>Authenticate:</strong> Face recognition verifies your identity</li>
+                        <li><strong>Vote:</strong> Select your candidate and submit your vote</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

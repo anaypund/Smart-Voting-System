@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Face Verification - Smart Voting System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h3 class="mb-0"><i class="bi bi-person-bounding-box"></i> Face Verification</h3>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-info">
+                    <strong>Voter:</strong> {{ voter.name }}<br>
+                    <strong>Email:</strong> {{ voter.email }}
+                </div>
+                
+                <p class="lead">Please look at the camera for face verification</p>
+                
+                <div class="video-container mb-3">
+                    <img id="video" src="/video_feed" alt="Webcam Feed">
+                </div>
+                
+                <canvas id="canvas" style="display:none;"></canvas>
+                
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-warning btn-lg" id="verifyBtn">
+                        <i class="bi bi-camera-fill"></i> Verify My Face
+                    </button>
+                </div>
+                
+                <div id="message" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('verifyBtn').addEventListener('click', function() {
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const context = canvas.getContext('2d');
+    
+    canvas.width = 640;
+    canvas.height = 480;
+    
+    const img = new Image();
+    img.src = video.src;
+    img.onload = function() {
+        context.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL('image/jpeg');
+        
+        const data = {
+            image_data: imageData
+        };
+        
+        const verifyBtn = document.getElementById('verifyBtn');
+        verifyBtn.disabled = true;
+        verifyBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Verifying...';
+        
+        fetch('/verify_face', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            const messageDiv = document.getElementById('message');
+            if (data.success) {
+                messageDiv.innerHTML = `<div class="alert alert-success">${data.message}<br>Confidence: ${(data.confidence * 100).toFixed(2)}%</div>`;
+                setTimeout(() => {
+                    window.location.href = data.redirect;
+                }, 1500);
+            } else {
+                messageDiv.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+                verifyBtn.disabled = false;
+                verifyBtn.innerHTML = '<i class="bi bi-camera-fill"></i> Verify My Face';
+            }
+        })
+        .catch(error => {
+            document.getElementById('message').innerHTML = `<div class="alert alert-danger">Error: ${error}</div>`;
+            verifyBtn.disabled = false;
+            verifyBtn.innerHTML = '<i class="bi bi-camera-fill"></i> Verify My Face';
+        });
+    };
+});
+</script>
+{% endblock %}
