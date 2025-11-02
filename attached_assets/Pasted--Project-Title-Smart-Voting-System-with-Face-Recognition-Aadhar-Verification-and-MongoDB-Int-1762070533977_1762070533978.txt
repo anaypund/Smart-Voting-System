@@ -1,0 +1,215 @@
+> **Project Title:** Smart Voting System with Face Recognition, Aadhar Verification, and MongoDB Integration
+>
+> **Goal:**
+> Build a full-stack **Smart Voting System** that verifies voters’ identities using **live face recognition**, **Aadhar number**, and other personal details before allowing them to vote. The system must ensure **authenticity, prevent duplicate voting**, and store all verification and voting details securely in **MongoDB**.
+>
+> ---
+>
+> **Tech Stack Requirements:**
+>
+> * **Backend:** Python (Flask)
+> * **Database:** MongoDB (Use this connection string:
+>   `"mongodb+srv://admin:R22hArmGHlKxSNy1@cluster0.xzzmjmu.mongodb.net/?appName=Cluster0"`)
+> * **Frontend:** HTML, CSS, JS (Bootstrap for styling preferred)
+> * **Face Recognition:** `face_recognition` Python library (use webcam feed to detect and match face)
+> * **Live Camera Feed:** `cv2` (OpenCV) + Flask streaming
+> **Core Functionalities:**
+>
+> 1. **User Registration Page (Voter Enrollment)**
+>
+> * Page Name: `/register`
+> * Fields:
+>
+>   * Full Name
+>   * Aadhar Number (Unique Identifier)
+>   * Phone Number
+>   * Email Address
+>   * Capture Photo (via webcam snapshot)
+> * When the user registers:
+>
+>   * The app captures their photo using the webcam feed and saves it in a folder (e.g., `known_faces/`).
+>   * The system encodes the facial features using `face_recognition` and stores:
+>
+>     * Aadhar number
+>     * Name
+>     * Phone number
+>     * Email
+>     * Path to the saved image
+>     * Encoded facial data (as a serialized list, or store encoding file path)
+>   * Store all the data in **MongoDB collection**: `voters`.
+> * After successful registration, show a confirmation message.
+>
+> ---
+>
+> 2. **Voter Verification & Voting Page**
+>
+> * Page Name: `/vote`
+> * Fields to enter:
+>
+>   * Aadhar Number
+> * Once entered:
+>
+>   * System fetches corresponding voter record from MongoDB.
+>   * Starts live webcam feed using OpenCV.
+>   * User faces the camera; system performs **real-time face recognition** by comparing the live feed with the stored encoding for that Aadhar number.
+>   * If the face matches and Aadhar number is correct:
+>
+>     * Display voter’s name and email for confirmation.
+>     * Allow access to the voting interface.
+>   * If not matched, display an “Identity Verification Failed” message.
+>
+> ---
+>
+> 3. **Voting Interface**
+>
+> * Page Name: `/cast_vote`
+> * Once the voter is verified:
+>
+>   * Show a list of candidates (for simplicity, store them in MongoDB in a `candidates` collection).
+>   * User selects their preferred candidate and submits.
+>   * On submission:
+>
+>     * Record the vote in a `votes` collection:
+>
+>       * Aadhar Number
+>       * Candidate ID
+>       * Timestamp
+>     * Prevent multiple votes by checking if this Aadhar already exists in the `votes` collection.
+>     * Display a thank-you message after successful voting.
+>
+> ---
+>
+> 4. **Admin Dashboard**
+>
+> * Page Name: `/admin`
+> * Features:
+>
+>   * Login for admin (use a static admin credential for now).
+>   * View total registered voters.
+>   * View total votes cast.
+>   * Display votes per candidate using a bar chart (use Chart.js).
+>   * Ability to export results to CSV.
+>
+> ---
+>
+> 5. **Database Collections**
+>
+> * `voters`
+>
+>   ```json
+>   {
+>     "aadhar_number": "123456789012",
+>     "name": "John Doe",
+>     "email": "john@example.com",
+>     "phone": "9876543210",
+>     "face_encoding_path": "known_faces/john_doe.npy",
+>     "photo_path": "known_faces/john_doe.jpg"
+>   }
+>   ```
+> * `candidates`
+>
+>   ```json
+>   {
+>     "candidate_id": 1,
+>     "name": "Candidate A",
+>     "party": "XYZ Party"
+>   }
+>   ```
+> * `votes`
+>
+>   ```json
+>   {
+>     "aadhar_number": "123456789012",
+>     "candidate_id": 1,
+>     "timestamp": "2025-11-02T10:30:00Z"
+>   }
+>   ```
+>
+> ---
+>
+> 6. **Backend Logic Requirements**
+>
+> * Use Flask Blueprints for modular structure:
+>
+>   * `auth.py` → handles registration and login
+>   * `vote.py` → handles voting and verification
+>   * `admin.py` → handles dashboard routes
+> * Use PyMongo to connect MongoDB.
+> * Use environment variables for sensitive keys.
+> * Implement error handling for:
+>
+>   * Face not detected
+>   * Aadhar mismatch
+>   * Duplicate vote attempt
+> * Create utility function for face encoding and matching.
+>
+> ---
+>
+> 7. **UI/UX Design**
+>
+> * Use a **clean Bootstrap layout**.
+> * Navbar with links to:
+>
+>   * Register
+>   * Vote
+>   * Admin
+> * Add live webcam preview using HTML5 video tag (via `/video_feed` route streaming from Flask).
+> * Display results and messages dynamically using AJAX or Flask flash messages.
+>
+> ---
+>
+> 8. **Live Camera Integration**
+>
+> * Route `/video_feed` streams video frames from OpenCV camera.
+> * Route `/capture_photo` captures current frame and saves it for encoding.
+> * Ensure live preview in registration and verification pages.
+>
+> ---
+>
+> 9. **Libraries to Install**
+>
+> ```bash
+> pip install flask flask-pymongo face_recognition opencv-python numpy chartjs reportlab
+> ```
+>
+> ---
+>
+> 10. **Expected Folder Structure**
+>
+> ```
+> /smart_voting_system/
+> ├── app.py
+> ├── templates/
+> │   ├── register.html
+> │   ├── vote.html
+> │   ├── admin.html
+> │   ├── verify.html
+> │   ├── base.html
+> ├── static/
+> │   ├── css/
+> │   └── js/
+> ├── known_faces/
+> ├── routes/
+> │   ├── auth.py
+> │   ├── vote.py
+> │   └── admin.py
+> ├── utils/
+> │   ├── face_utils.py
+> │   └── db.py
+> ├── requirements.txt
+> └── README.md
+> ```
+>
+> ---
+>
+> ### 🌐 11. **Flow Summary**
+>
+> 1. Admin sets up candidates.
+> 2. Users register with their Aadhar number and face photo.
+> 3. User visits `/vote` → enters Aadhar → face verified live.
+> 4. Upon success → `/cast_vote` → selects candidate → vote saved in MongoDB.
+> 5. Admin checks `/admin` for live results visualization.
+>
+> ---
+>
+> **Make sure** the entire app runs seamlessly, including webcam feed and MongoDB connection. Optimize camera and face matching latency for smooth user experience.
