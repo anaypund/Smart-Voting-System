@@ -6,37 +6,37 @@
 <div class="row">
     <div class="col-12">
         <div class="card">
-            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-                <h3 class="mb-0"><i class="bi bi-speedometer2"></i> Admin Dashboard</h3>
-                <button class="btn btn-outline-light btn-sm" id="logoutBtn">
-                    <i class="bi bi-box-arrow-right"></i> Logout
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="mb-0" style="font-weight: 500;">Admin Dashboard</h3>
+                <button class="btn btn-outline-secondary btn-sm" id="logoutBtn">
+                    Logout
                 </button>
             </div>
             <div class="card-body p-4">
-                <div class="row mb-4">
+                <div class="row mb-4 g-3">
                     <div class="col-md-4">
-                        <div class="card bg-primary text-white">
-                            <div class="card-body text-center">
-                                <h1 class="display-4">{{ total_voters }}</h1>
-                                <p class="mb-0">Total Registered Voters</p>
+                        <div class="card" style="border-left: 3px solid var(--primary-color);">
+                            <div class="card-body">
+                                <p class="text-muted mb-1" style="font-size: 0.9rem;">Total Registered Voters</p>
+                                <h2 class="mb-0" style="font-weight: 300; color: var(--primary-color);">{{ total_voters }}</h2>
                             </div>
                         </div>
                     </div>
                     
                     <div class="col-md-4">
-                        <div class="card bg-success text-white">
-                            <div class="card-body text-center">
-                                <h1 class="display-4">{{ total_votes }}</h1>
-                                <p class="mb-0">Total Votes Cast</p>
+                        <div class="card" style="border-left: 3px solid #27ae60;">
+                            <div class="card-body">
+                                <p class="text-muted mb-1" style="font-size: 0.9rem;">Total Votes Cast</p>
+                                <h2 class="mb-0" style="font-weight: 300; color: #27ae60;">{{ total_votes }}</h2>
                             </div>
                         </div>
                     </div>
                     
                     <div class="col-md-4">
-                        <div class="card bg-info text-white">
-                            <div class="card-body text-center">
-                                <h1 class="display-4">{{ ((total_votes / total_voters * 100) if total_voters > 0 else 0)|round(1) }}%</h1>
-                                <p class="mb-0">Voter Turnout</p>
+                        <div class="card" style="border-left: 3px solid #3498db;">
+                            <div class="card-body">
+                                <p class="text-muted mb-1" style="font-size: 0.9rem;">Voter Turnout</p>
+                                <h2 class="mb-0" style="font-weight: 300; color: #3498db;">{{ ((total_votes / total_voters * 100) if total_voters > 0 else 0)|round(1) }}%</h2>
                             </div>
                         </div>
                     </div>
