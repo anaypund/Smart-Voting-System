@@ -29,18 +29,32 @@ def register_voter():
         if existing_voter:
             return jsonify({'success': False, 'message': 'Aadhar number already registered'}), 400
         
+        # Validate image data
+        if not image_data.startswith('data:image'):
+            return jsonify({'success': False, 'message': 'Invalid image format'}), 400
+        
         photo_filename = f"{aadhar_number}.jpg"
         photo_path = os.path.join('known_faces', photo_filename)
         
         import base64
-        image_bytes = base64.b64decode(image_data.split(',')[1])
-        with open(photo_path, 'wb') as f:
-            f.write(image_bytes)
+        try:
+            # Extract base64 data more robustly
+            image_bytes = base64.b64decode(image_data.split(',')[1])
+            
+            # Validate minimum image size (at least 5KB for a valid face photo)
+            if len(image_bytes) < 5000:
+                return jsonify({'success': False, 'message': 'Image quality too low. Please try again with better lighting.'}), 400
+            
+            with open(photo_path, 'wb') as f:
+                f.write(image_bytes)
+        except (IndexError, ValueError) as e:
+            return jsonify({'success': False, 'message': 'Invalid image encoding'}), 400
         
+        # Validate and encode face
         face_encoding = encode_face(photo_path)
         if face_encoding is None:
             os.remove(photo_path)
-            return jsonify({'success': False, 'message': 'No face detected in the image. Please try again.'}), 400
+            return jsonify({'success': False, 'message': 'No face detected in the image. Please ensure your face is clearly visible and try again.'}), 400
         
         encoding_filename = f"{aadhar_number}.npy"
         encoding_path = os.path.join('known_faces', encoding_filename)
@@ -62,4 +76,6 @@ def register_voter():
     
     except Exception as e:
         print(f"Registration error: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'message': f'Registration failed: {str(e)}'}), 500

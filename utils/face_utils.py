@@ -5,15 +5,45 @@ import os
 
 def encode_face(image_path):
     try:
-        image = face_recognition.load_image_file(image_path)
+        # Validate file exists
+        if not os.path.exists(image_path):
+            print(f"Error encoding face: Image file not found: {image_path}")
+            return None
+        
+        # Load image with error handling
+        try:
+            image = face_recognition.load_image_file(image_path)
+        except Exception as e:
+            print(f"Error loading image file: {e}")
+            # Try loading with OpenCV as fallback
+            try:
+                cv_image = cv2.imread(image_path)
+                if cv_image is None:
+                    print(f"Error encoding face: Could not load image with OpenCV either")
+                    return None
+                # Convert BGR to RGB
+                image = cv2.cvtColor(cv_image, cv2.COLOR_BGR2RGB)
+            except Exception as cv_error:
+                print(f"Error loading with OpenCV: {cv_error}")
+                return None
+        
+        # Validate image format
+        if image is None or image.size == 0:
+            print(f"Error encoding face: Invalid image data")
+            return None
+            
         encodings = face_recognition.face_encodings(image)
         
         if len(encodings) == 0:
+            print(f"Error encoding face: No faces detected in image")
             return None
         
+        print(f"Face encoded successfully from {image_path}")
         return encodings[0]
     except Exception as e:
         print(f"Error encoding face: {e}")
+        import traceback
+        traceback.print_exc()
         return None
 
 def save_face_encoding(encoding, file_path):

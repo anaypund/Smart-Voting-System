@@ -18,10 +18,10 @@
                 <p class="lead">Please look at the camera for face verification</p>
                 
                 <div class="video-container mb-3">
-                    <img id="video" src="/video_feed" alt="Webcam Feed">
+                    <video id="video" width="640" height="480" autoplay playsinline></video>
                 </div>
                 
-                <canvas id="canvas" style="display:none;"></canvas>
+                <canvas id="canvas" width="640" height="480" style="display:none;"></canvas>
                 
                 <div class="d-grid gap-2">
                     <button type="button" class="btn btn-warning btn-lg" id="verifyBtn">
@@ -38,6 +38,31 @@
 
 {% block extra_js %}
 <script>
+let videoStream = null;
+
+// Initialize video stream
+async function initializeVideo() {
+    const video = document.getElementById('video');
+    try {
+        // Try getUserMedia first
+        videoStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                width: { ideal: 640 },
+                height: { ideal: 480 },
+                facingMode: 'user'
+            }
+        });
+        video.srcObject = videoStream;
+        video.play();
+    } catch (err) {
+        console.warn('getUserMedia not available, using server stream:', err);
+        // Fallback to server stream
+        video.src = '/video_feed';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', initializeVideo);
+
 document.getElementById('verifyBtn').addEventListener('click', function() {
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
@@ -45,18 +70,20 @@ document.getElementById('verifyBtn').addEventListener('click', function() {
     const verifyBtn = document.getElementById('verifyBtn');
     const messageDiv = document.getElementById('message');
 
-    // Reduce the resolution for lighter uploads
-    canvas.width = 320;
-    canvas.height = 240;
+    canvas.width = 640;
+    canvas.height = 480;
 
-    // Draw the current video frame
-    const img = new Image();
-    img.src = video.src;
-    img.onload = function() {
-        context.drawImage(img, 0, 0, canvas.width, canvas.height);
+    try {
+        // Draw the current video frame
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
         // Convert to blob instead of base64 string
         canvas.toBlob(function(blob) {
+            if (!blob || blob.size === 0) {
+                messageDiv.innerHTML = '<div class="alert alert-danger">Failed to capture face image. Please try again.</div>';
+                return;
+            }
+
             const formData = new FormData();
             formData.append('image', blob, 'face.jpg');
 
@@ -80,17 +107,28 @@ document.getElementById('verifyBtn').addEventListener('click', function() {
                     setTimeout(() => window.location.href = data.redirect, 1500);
                 } else {
                     messageDiv.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+                    verifyBtn.disabled = false;
+                    verifyBtn.innerHTML = '<i class="bi bi-camera-fill"></i> Verify My Face';
                 }
-                verifyBtn.disabled = false;
-                verifyBtn.innerHTML = '<i class="bi bi-camera-fill"></i> Verify My Face';
             })
             .catch(error => {
                 messageDiv.innerHTML = `<div class="alert alert-danger">Error: ${error}</div>`;
                 verifyBtn.disabled = false;
                 verifyBtn.innerHTML = '<i class="bi bi-camera-fill"></i> Verify My Face';
             });
-        }, 'image/jpeg', 0.5); // reduce JPEG quality to 50%
-    };
+        }, 'image/jpeg', 0.8); // JPEG quality 80% for better face recognition
+    } catch (error) {
+        messageDiv.innerHTML = `<div class="alert alert-danger">Capture error: ${error.message}</div>`;
+        verifyBtn.disabled = false;
+        verifyBtn.innerHTML = '<i class="bi bi-camera-fill"></i> Verify My Face';
+    }
+});
+
+// Clean up video stream on page unload
+window.addEventListener('beforeunload', () => {
+    if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+    }
 });
 </script>
 {% endblock %}

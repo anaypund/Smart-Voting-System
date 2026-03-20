@@ -39,9 +39,9 @@
                     <div class="col-md-6">
                         <h5 class="mb-3">Capture Your Photo</h5>
                         <div class="video-container mb-3">
-                            <img id="video" src="/video_feed" alt="Webcam Feed">
+                            <video id="video" width="640" height="480" autoplay playsinline></video>
                         </div>
-                        <canvas id="canvas" style="display:none;"></canvas>
+                        <canvas id="canvas" width="640" height="480" style="display:none;"></canvas>
                         <div class="d-grid gap-2">
                             <button type="button" class="btn btn-info" id="captureBtn">
                                 <i class="bi bi-camera"></i> Capture Photo
@@ -71,6 +71,31 @@
 {% block extra_js %}
 <script>
 let capturedImageData = null;
+let videoStream = null;
+
+// Initialize video stream from getUserMedia or fallback to server stream
+async function initializeVideo() {
+    const video = document.getElementById('video');
+    try {
+        // Try using getUserMedia first (better quality, works offline)
+        videoStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                width: { ideal: 640 },
+                height: { ideal: 480 },
+                facingMode: 'user'
+            }
+        });
+        video.srcObject = videoStream;
+        video.play();
+    } catch (err) {
+        console.warn('getUserMedia not available, using server stream:', err);
+        // Fallback: serve video frames from Flask
+        video.src = '/video_feed';
+    }
+}
+
+// Initialize video when page loads
+document.addEventListener('DOMContentLoaded', initializeVideo);
 
 document.getElementById('captureBtn').addEventListener('click', function() {
     const video = document.getElementById('video');
@@ -80,14 +105,25 @@ document.getElementById('captureBtn').addEventListener('click', function() {
     canvas.width = 640;
     canvas.height = 480;
     
-    const img = new Image();
-    img.src = video.src;
-    img.onload = function() {
-        context.drawImage(img, 0, 0, canvas.width, canvas.height);
-        capturedImageData = canvas.toDataURL('image/jpeg');
+    try {
+        // Draw the current video frame to canvas
+        context.drawImage(video, 0, 0, 640, 480);
+        
+        // Convert canvas to JPEG and validate
+        capturedImageData = canvas.toDataURL('image/jpeg', 0.95);
+        
+        // Validate the image data
+        if (!capturedImageData || capturedImageData === 'data:,') {
+            alert('Failed to capture image. Please try again.');
+            return;
+        }
+        
         document.getElementById('capturedImage').style.display = 'block';
         document.getElementById('registerBtn').disabled = false;
-    };
+    } catch (error) {
+        console.error('Capture error:', error);
+        alert('Error capturing image: ' + error.message);
+    }
 });
 
 document.getElementById('registerBtn').addEventListener('click', function() {
@@ -132,6 +168,12 @@ document.getElementById('registerBtn').addEventListener('click', function() {
             document.getElementById('registrationForm').reset();
             capturedImageData = null;
             document.getElementById('capturedImage').style.display = 'none';
+            
+            // Stop video stream if using getUserMedia
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+            }
+            
             setTimeout(() => {
                 window.location.href = '/vote';
             }, 2000);
@@ -146,6 +188,13 @@ document.getElementById('registerBtn').addEventListener('click', function() {
         document.getElementById('registerBtn').disabled = false;
         document.getElementById('registerBtn').innerHTML = '<i class="bi bi-person-check"></i> Complete Registration';
     });
+});
+
+// Clean up video stream on page unload
+window.addEventListener('beforeunload', () => {
+    if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+    }
 });
 </script>
 {% endblock %}
