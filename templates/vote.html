@@ -1,90 +1,315 @@
 {% extends "base.html" %}
 
-{% block title %}Vote - Smart Voting System{% endblock %}
+{% block title %}Vote – Smart Voting System{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── Step progress bar ── */
+  .step-bar { display: flex; align-items: center; justify-content: center; gap: 0; margin-bottom: 36px; }
+  .step { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
+  .step-circle {
+    width: 38px; height: 38px; border-radius: 50%; border: 2.5px solid #cbd5e0;
+    background: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: #a0aec0; z-index: 1;
+    transition: all .3s ease;
+  }
+  .step.active   .step-circle { border-color: #2980b9; background: #2980b9; color: #fff; }
+  .step.done     .step-circle { border-color: #27ae60; background: #27ae60; color: #fff; }
+  .step-label { font-size: 11px; margin-top: 6px; color: #a0aec0; text-align: center; }
+  .step.active .step-label, .step.done .step-label { color: #2c3e50; font-weight: 600; }
+  .step-line { flex: 1; height: 2.5px; background: #e2e8f0; margin-top: -18px; }
+  .step-line.done { background: #27ae60; }
+
+  /* ── Voter info card ── */
+  .voter-info-card {
+    background: linear-gradient(135deg, #eaf3fb 0%, #dbeeff 100%);
+    border: 1.5px solid #90bde0; border-radius: 10px;
+    padding: 20px 24px; margin-bottom: 20px;
+  }
+  .voter-info-card .vi-row { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+  .voter-info-card .vi-item { display: flex; flex-direction: column; min-width: 150px; }
+  .voter-info-card .vi-label { font-size: 11px; color: #2980b9; text-transform: uppercase; letter-spacing: .8px; }
+  .voter-info-card .vi-val   { font-size: 14px; font-weight: 600; color: #1a3c5e; }
+
+  .otp-input {
+    letter-spacing: 8px; font-size: 28px; font-weight: 700; text-align: center;
+    border: 2px solid #2980b9; border-radius: 8px; padding: 10px;
+  }
+  .otp-input:focus { outline: none; box-shadow: 0 0 0 3px rgba(41,128,185,.2); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .not-found-box {
+    background: #fff5f5; border: 1.5px solid #fc8181; border-radius: 10px;
+    padding: 20px; text-align: center; color: #c53030;
+  }
+</style>
+{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-lg-6">
-        <div class="card">
-            <div class="card-header">
-                <h3 class="mb-0" style="font-weight: 500;">Voter Verification</h3>
-            </div>
-            <div class="card-body p-4">
-                <p class="lead">Enter your Aadhar number to begin verification</p>
-                
-                <form id="aadharForm">
-                    <div class="mb-3">
-                        <label class="form-label">Aadhar Number</label>
-                        <input type="text" class="form-control form-control-lg" id="aadhar_number" maxlength="12" pattern="[0-9]{12}" required>
-                        <small class="text-muted">12-digit Aadhar number</small>
-                    </div>
-                    
-                    <div class="d-grid">
-                        <button type="submit" class="btn btn-success btn-lg">
-                            <i class="bi bi-search"></i> Verify Aadhar
-                        </button>
-                    </div>
-                </form>
-                
-                <div id="message" class="mt-3"></div>
-                
-                <hr class="my-4">
-                
-                <p class="text-muted text-center">
-                    <small>Not registered yet? <a href="/register">Register here</a></small>
-                </p>
-            </div>
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="mb-0" style="font-weight:600;">🗳️ Voter Verification</h3>
+        <p class="text-muted mb-0 mt-1" style="font-size:13px;">
+          Complete the steps below to cast your vote securely.
+        </p>
+      </div>
+      <div class="card-body p-4">
+
+        <!-- Step Progress Bar -->
+        <div class="step-bar" id="stepBar">
+          <div class="step active" id="sb1">
+            <div class="step-circle">1</div>
+            <div class="step-label">Voter Check</div>
+          </div>
+          <div class="step-line" id="sl1"></div>
+          <div class="step" id="sb2">
+            <div class="step-circle">2</div>
+            <div class="step-label">OTP</div>
+          </div>
+          <div class="step-line" id="sl2"></div>
+          <div class="step" id="sb3">
+            <div class="step-circle">3</div>
+            <div class="step-label">Face Verify</div>
+          </div>
+          <div class="step-line" id="sl3"></div>
+          <div class="step" id="sb4">
+            <div class="step-circle">4</div>
+            <div class="step-label">Cast Vote</div>
+          </div>
         </div>
-    </div>
+
+        <!-- ─── PANEL 1: Voter eligibility check ─── -->
+        <div class="panel active" id="panel1">
+          <p class="lead mb-3">Enter your Aadhaar or PAN number to check eligibility.</p>
+
+          <form id="voterForm">
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Aadhaar Number <small class="text-muted">(12 digits)</small> or PAN <small class="text-muted">(10 chars)</small></label>
+              <input type="text" class="form-control form-control-lg" id="identifier"
+                     placeholder="e.g. 123456789012 or ABCDE1234F"
+                     maxlength="12" required autocomplete="off" style="text-transform:uppercase;">
+            </div>
+            <div class="d-grid">
+              <button type="submit" class="btn btn-primary btn-lg" id="checkBtn">
+                <i class="bi bi-search"></i> Check Voter Eligibility
+              </button>
+            </div>
+          </form>
+
+          <div id="p1msg" class="mt-3"></div>
+
+          <!-- Voter info (shown when found) -->
+          <div id="voterFound" style="display:none;">
+            <div class="voter-info-card mt-3">
+              <h6 class="mb-2" style="color:#1a3c5e;font-weight:700;">✅ Voter Found in Electoral Roll</h6>
+              <div class="vi-row">
+                <div class="vi-item"><span class="vi-label">Full Name</span><span class="vi-val" id="vi-name">–</span></div>
+                <div class="vi-item"><span class="vi-label">Email</span><span class="vi-val" id="vi-email">–</span></div>
+                <div class="vi-item"><span class="vi-label">Phone</span><span class="vi-val" id="vi-phone">–</span></div>
+                <div class="vi-item"><span class="vi-label">Aadhaar No.</span><span class="vi-val" id="vi-aadhar">–</span></div>
+                <div class="vi-item"><span class="vi-label">PAN No.</span><span class="vi-val" id="vi-pan">–</span></div>
+                <div class="vi-item"><span class="vi-label">Age</span><span class="vi-val" id="vi-age">–</span></div>
+                <div class="vi-item" style="min-width:240px;"><span class="vi-label">Address</span><span class="vi-val" id="vi-address">–</span></div>
+              </div>
+            </div>
+            <div class="d-grid mt-2">
+              <button class="btn btn-success btn-lg" id="sendOtpBtn">
+                <i class="bi bi-envelope-fill"></i> Send OTP to My Email
+              </button>
+            </div>
+          </div>
+
+          <hr class="my-4">
+          <div class="text-center">
+            <a href="/voter_list" target="_blank" class="btn btn-outline-secondary btn-sm me-2">
+              <i class="bi bi-people-fill"></i> View Voter List
+            </a>
+            <a href="/voter_list/download?format=pdf" class="btn btn-outline-danger btn-sm me-2">
+              <i class="bi bi-file-earmark-pdf-fill"></i> Download PDF
+            </a>
+            <a href="/voter_list/download?format=csv" class="btn btn-outline-success btn-sm">
+              <i class="bi bi-filetype-csv"></i> Download CSV
+            </a>
+          </div>
+        </div>
+
+        <!-- ─── PANEL 2: OTP verification ─── -->
+        <div class="panel" id="panel2">
+          <p class="lead mb-1">An OTP has been sent to your registered email.</p>
+          <p class="text-muted" id="otpEmailHint" style="font-size:14px;"></p>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Enter 6-digit OTP</label>
+            <input type="text" class="form-control otp-input" id="otpInput"
+                   maxlength="6" placeholder="——————" autocomplete="off">
+          </div>
+
+          <div class="d-grid gap-2">
+            <button class="btn btn-primary btn-lg" id="verifyOtpBtn">
+              <i class="bi bi-shield-check"></i> Verify OTP
+            </button>
+            <button class="btn btn-outline-secondary" id="resendOtpBtn">
+              <i class="bi bi-arrow-clockwise"></i> Resend OTP
+            </button>
+          </div>
+          <div id="p2msg" class="mt-3"></div>
+        </div>
+
+      </div><!-- card-body -->
+    </div><!-- card -->
+  </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-document.getElementById('aadharForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    
-    const aadhar_number = document.getElementById('aadhar_number').value;
-    
-    if (!aadhar_number || aadhar_number.length !== 12) {
-        alert('Please enter a valid 12-digit Aadhar number');
-        return;
-    }
-    
-    const data = {
-        aadhar_number: aadhar_number
-    };
-    
-    const submitBtn = this.querySelector('button[type="submit"]');
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Verifying...';
-    
-    fetch('/verify_aadhar', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(data)
-    })
-    .then(response => response.json())
-    .then(data => {
-        const messageDiv = document.getElementById('message');
-        if (data.success) {
-            messageDiv.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
-            setTimeout(() => {
-                window.location.href = '/verify';
-            }, 1000);
-        } else {
-            messageDiv.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="bi bi-search"></i> Verify Aadhar';
-        }
-    })
-    .catch(error => {
-        document.getElementById('message').innerHTML = `<div class="alert alert-danger">Error: ${error}</div>`;
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="bi bi-search"></i> Verify Aadhar';
+  // ── helpers ──────────────────────────────────────────
+  function setStep(n) {
+    [1,2,3,4].forEach(i => {
+      document.getElementById('sb'+i).className = 'step' + (i < n ? ' done' : i === n ? ' active' : '');
     });
-});
+    [1,2,3].forEach(i => {
+      document.getElementById('sl'+i).className = 'step-line' + (i < n ? ' done' : '');
+    });
+  }
+
+  function showPanel(id) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function showMsg(divId, html, type='danger') {
+    document.getElementById(divId).innerHTML =
+      `<div class="alert alert-${type} mt-2">${html}</div>`;
+  }
+
+  function setBtnLoading(btn, loading, originalHtml) {
+    btn.disabled = loading;
+    btn.innerHTML = loading
+      ? '<span class="spinner-border spinner-border-sm"></span> Please wait...'
+      : originalHtml;
+  }
+
+  // ── Step 1: Voter eligibility ─────────────────────────
+  document.getElementById('voterForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const identifier = document.getElementById('identifier').value.trim();
+    if (!identifier) return;
+
+    document.getElementById('voterFound').style.display = 'none';
+    document.getElementById('p1msg').innerHTML = '';
+
+    const btn = document.getElementById('checkBtn');
+    const orig = btn.innerHTML;
+    setBtnLoading(btn, true, orig);
+
+    try {
+      const res = await fetch('/verify_voter', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({identifier})
+      });
+      const data = await res.json();
+
+      setBtnLoading(btn, false, orig);
+
+      if (data.success) {
+        const v = data.voter;
+        document.getElementById('vi-name').textContent    = v.name    || '–';
+        document.getElementById('vi-email').textContent   = v.email   || '–';
+        document.getElementById('vi-phone').textContent   = v.phone   || '–';
+        document.getElementById('vi-aadhar').textContent  = v.aadhar  || '–';
+        document.getElementById('vi-pan').textContent     = v.pan     || '–';
+        document.getElementById('vi-age').textContent     = v.age     || '–';
+        document.getElementById('vi-address').textContent = v.address || '–';
+        document.getElementById('voterFound').style.display = 'block';
+      } else {
+        showMsg('p1msg', data.message);
+      }
+    } catch(err) {
+      setBtnLoading(btn, false, orig);
+      showMsg('p1msg', 'Network error: ' + err.message);
+    }
+  });
+
+  // ── Step 1 → 2: Send OTP ─────────────────────────────
+  document.getElementById('sendOtpBtn').addEventListener('click', async function() {
+    const btn = this;
+    const orig = btn.innerHTML;
+    setBtnLoading(btn, true, orig);
+
+    try {
+      const res = await fetch('/send_otp', {method:'POST'});
+      const data = await res.json();
+      setBtnLoading(btn, false, orig);
+
+      if (data.success) {
+        document.getElementById('otpEmailHint').textContent =
+          '📧 OTP sent to ' + (data.masked_email || 'your email');
+        setStep(2);
+        showPanel('panel2');
+      } else {
+        showMsg('p1msg', data.message);
+      }
+    } catch(err) {
+      setBtnLoading(btn, false, orig);
+      showMsg('p1msg', 'Error sending OTP: ' + err.message);
+    }
+  });
+
+  // ── Step 2: Verify OTP ───────────────────────────────
+  document.getElementById('verifyOtpBtn').addEventListener('click', async function() {
+    const otp = document.getElementById('otpInput').value.trim();
+    if (otp.length !== 6) {
+      showMsg('p2msg', 'Please enter the full 6-digit OTP.');
+      return;
+    }
+
+    const btn = this;
+    const orig = btn.innerHTML;
+    setBtnLoading(btn, true, orig);
+
+    try {
+      const res = await fetch('/verify_otp', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({otp})
+      });
+      const data = await res.json();
+      setBtnLoading(btn, false, orig);
+
+      if (data.success) {
+        showMsg('p2msg', '✅ ' + data.message, 'success');
+        setStep(3);
+        setTimeout(() => window.location.href = data.redirect, 1200);
+      } else {
+        showMsg('p2msg', data.message);
+      }
+    } catch(err) {
+      setBtnLoading(btn, false, orig);
+      showMsg('p2msg', 'Error: ' + err.message);
+    }
+  });
+
+  // ── Resend OTP ────────────────────────────────────────
+  document.getElementById('resendOtpBtn').addEventListener('click', async function() {
+    const btn = this;
+    const orig = btn.innerHTML;
+    setBtnLoading(btn, true, orig);
+    try {
+      const res = await fetch('/send_otp', {method:'POST'});
+      const data = await res.json();
+      setBtnLoading(btn, false, orig);
+      showMsg('p2msg', data.success ? '📧 New OTP sent!' : data.message,
+              data.success ? 'success' : 'danger');
+    } catch(err) {
+      setBtnLoading(btn, false, orig);
+      showMsg('p2msg', 'Error: ' + err.message);
+    }
+  });
 </script>
 {% endblock %}

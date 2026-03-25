@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Electoral Voter List – Smart Voting System{% endblock %}
+
+{% block extra_css %}
+<style>
+  .voter-list-header {
+    background: linear-gradient(135deg, #1a3c5e 0%, #2980b9 100%);
+    color: #fff; border-radius: 10px; padding: 28px 32px; margin-bottom: 28px;
+  }
+  .voter-list-header h2 { font-weight: 700; margin-bottom: 4px; }
+  .voter-list-header p  { opacity: .85; margin: 0; font-size: 14px; }
+
+  .dl-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  table { font-size: 13.5px; }
+  thead th { background: #1a3c5e; color: #fff; font-weight: 600; border: none; white-space: nowrap; }
+  tbody tr:nth-child(even) { background: #eaf3fb; }
+  tbody tr:hover { background: #dbeeff; }
+
+  .badge-pill {
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    background: #27ae60; color: #fff;
+  }
+
+  .search-box { max-width: 340px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="voter-list-header">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+      <h2>🗂️ Official Electoral Voter List</h2>
+      <p>This is the official pre-approved voter roll. Only listed voters may cast their vote.</p>
+    </div>
+    <div class="dl-btns">
+      <a href="/voter_list/download?format=pdf" class="btn btn-light">
+        <i class="bi bi-file-earmark-pdf-fill text-danger"></i> Download PDF
+      </a>
+      <a href="/voter_list/download?format=csv" class="btn btn-light">
+        <i class="bi bi-filetype-csv text-success"></i> Download CSV
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <span class="text-muted" style="font-size:13px;">
+        Total registered voters: <strong>{{ voters|length }}</strong>
+      </span>
+      <input type="text" class="form-control search-box"
+             id="searchInput" placeholder="🔍 Search by name, Aadhaar or PAN…">
+    </div>
+
+    {% if voters %}
+    <div class="table-responsive">
+      <table class="table table-bordered mb-0" id="voterTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Full Name</th>
+            <th>Age</th>
+            <th>Aadhaar No.</th>
+            <th>PAN No.</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Address</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in voters %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ v.name }}</strong></td>
+            <td>{{ v.age }}</td>
+            <td class="font-monospace">{{ v.aadhar_number }}</td>
+            <td class="font-monospace">{{ v.pan_number }}</td>
+            <td>{{ v.phone }}</td>
+            <td>{{ v.email }}</td>
+            <td>{{ v.address }}</td>
+            <td><span class="badge-pill">Eligible</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="alert alert-warning mb-0">No voters found in the voter list.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('searchInput').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('#voterTable tbody tr').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

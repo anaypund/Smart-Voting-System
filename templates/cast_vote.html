@@ -1,135 +1,312 @@
 {% extends "base.html" %}
 
-{% block title %}Cast Vote - Smart Voting System{% endblock %}
+{% block title %}Cast Vote – Smart Voting System{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── Voter banner ── */
+  .voter-banner {
+    background: linear-gradient(135deg, #1a3c5e 0%, #2980b9 100%);
+    border-radius: 10px; color: #fff; padding: 20px 24px; margin-bottom: 24px;
+  }
+  .voter-banner h5 { font-weight: 700; margin-bottom: 10px; }
+  .voter-banner .vb-grid { display: flex; flex-wrap: wrap; gap: 10px 32px; }
+  .voter-banner .vb-item { display: flex; flex-direction: column; min-width: 140px; }
+  .voter-banner .vb-label { font-size: 10px; opacity: .75; text-transform: uppercase; letter-spacing: .8px; }
+  .voter-banner .vb-val   { font-size: 14px; font-weight: 600; }
+
+  /* ── Candidate cards ── */
+  .candidate-card {
+    cursor: pointer; border: 2px solid #e2e8f0;
+    border-radius: 10px; transition: all .25s ease;
+  }
+  .candidate-card:hover { border-color: #2980b9; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(41,128,185,.15); }
+  .candidate-card.selected { border-color: #27ae60; background: #f0fff4; }
+  .candidate-card .card-body { text-align: center; padding: 24px 16px; }
+  .candidate-icon { font-size: 40px; margin-bottom: 8px; }
+  .candidate-card h4 { font-size: 17px; font-weight: 700; color: #1a3c5e; margin-bottom: 4px; }
+  .candidate-card .party { font-size: 13px; color: #666; }
+  .candidate-card .selected-badge {
+    display: none; background: #27ae60; color: #fff;
+    border-radius: 20px; padding: 3px 12px; font-size: 12px; font-weight: 600;
+    margin-top: 10px;
+  }
+  .candidate-card.selected .selected-badge { display: inline-block; }
+
+  /* ── Document upload modal overlay ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999; animation: fadeIn .25s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  .modal-box {
+    background: #fff; border-radius: 14px; padding: 36px 32px;
+    max-width: 480px; width: 92%; box-shadow: 0 16px 48px rgba(0,0,0,.2);
+    animation: slideUp .3s ease;
+  }
+  @keyframes slideUp { from { transform:translateY(40px); opacity:0; } to { transform:none; opacity:1; } }
+  .modal-box h5 { font-weight: 700; color: #1a3c5e; margin-bottom: 4px; }
+  .modal-box p  { color: #666; font-size: 14px; }
+
+  .doc-type-btns { display: flex; gap: 10px; margin-bottom: 20px; }
+  .doc-type-btn {
+    flex: 1; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px;
+    background: #fff; cursor: pointer; text-align: center; font-size: 13px;
+    font-weight: 600; color: #666; transition: all .2s;
+  }
+  .doc-type-btn.active { border-color: #2980b9; background: #eaf3fb; color: #1a3c5e; }
+
+  .upload-drop-zone {
+    border: 2px dashed #90bde0; border-radius: 10px;
+    padding: 28px; text-align: center; cursor: pointer; transition: all .2s;
+    background: #f8fbff;
+  }
+  .upload-drop-zone:hover, .upload-drop-zone.dragover { background: #dbeeff; border-color: #2980b9; }
+  .upload-drop-zone .dz-icon { font-size: 36px; margin-bottom: 8px; color: #2980b9; }
+  .upload-drop-zone p { margin: 0; font-size: 13px; color: #666; }
+
+  .file-selected-info {
+    background: #f0fff4; border: 1.5px solid #68d391; border-radius: 8px;
+    padding: 10px 14px; font-size: 13px; color: #276749; margin-top: 10px;
+    display: none;
+  }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-8">
-        <div class="card">
-            <div class="card-header">
-                <h3 class="mb-0" style="font-weight: 500;">Cast Your Vote</h3>
-            </div>
-            <div class="card-body p-4">
-                <div class="alert alert-success">
-                    <strong>Welcome, {{ voter.name }}!</strong><br>
-                    Your identity has been verified. You can now cast your vote.
-                </div>
-                
-                <h5 class="mb-3">Select Your Candidate</h5>
-                
-                {% if candidates %}
-                <div class="row" id="candidatesList">
-                    {% for candidate in candidates %}
-                    <div class="col-md-6 mb-3">
-                        <div class="card candidate-card" data-candidate-id="{{ candidate.candidate_id }}" style="cursor: pointer;">
-                            <div class="card-body text-center">
-                                <h4>{{ candidate.name }}</h4>
-                                <p class="text-muted">{{ candidate.party }}</p>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="candidate" value="{{ candidate.candidate_id }}" id="candidate{{ candidate.candidate_id }}">
-                                    <label class="form-check-label" for="candidate{{ candidate.candidate_id }}">
-                                        Select
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                
-                <hr class="my-4">
-                
-                <div class="d-grid">
-                    <button type="button" class="btn btn-primary btn-lg" id="submitVoteBtn" disabled>
-                        <i class="bi bi-check-circle"></i> Submit My Vote
-                    </button>
-                </div>
-                {% else %}
-                <div class="alert alert-warning">
-                    No candidates available for voting.
-                </div>
-                {% endif %}
-                
-                <div id="message" class="mt-3"></div>
-            </div>
-        </div>
+
+<!-- ── Document Upload Modal ── -->
+<div class="modal-overlay" id="docModal">
+  <div class="modal-box">
+    <h5>📎 Upload Identity Document</h5>
+    <p>To proceed with voting, please upload a photo of your Aadhaar Card or PAN Card for verification.</p>
+
+    <div class="doc-type-btns">
+      <div class="doc-type-btn active" data-type="aadhar" id="btnAadhar" onclick="selectDocType('aadhar')">
+        🪪 Aadhaar Card
+      </div>
+      <div class="doc-type-btn" data-type="pan" id="btnPan" onclick="selectDocType('pan')">
+        💳 PAN Card
+      </div>
     </div>
+
+    <div class="upload-drop-zone" id="dropZone" onclick="document.getElementById('docFileInput').click()">
+      <div class="dz-icon">☁️</div>
+      <p><strong>Click to upload</strong> or drag &amp; drop here</p>
+      <p style="font-size:11px;margin-top:4px;">JPG, PNG, or PDF · Max 5 MB</p>
+    </div>
+    <input type="file" id="docFileInput" accept=".jpg,.jpeg,.png,.pdf" style="display:none;">
+    <div class="file-selected-info" id="fileInfo">📄 <span id="fileName">–</span></div>
+
+    <div id="uploadMsg" class="mt-2"></div>
+
+    <div class="d-grid gap-2 mt-3">
+      <button class="btn btn-primary btn-lg" id="uploadSubmitBtn" disabled onclick="submitDocument()">
+        <i class="bi bi-upload"></i> Upload &amp; Proceed to Vote
+      </button>
+      <button class="btn btn-link text-muted" onclick="skipUpload()" style="font-size:13px;">
+        Skip for now (not recommended)
+      </button>
+    </div>
+  </div>
 </div>
+
+<!-- ── Main voting area ── -->
+<div class="row justify-content-center" id="voteArea" style="display:none !important;">
+  <div class="col-lg-9">
+    <!-- Voter details banner -->
+    <div class="voter-banner">
+      <h5>👤 Verified Voter Details</h5>
+      <div class="vb-grid">
+        <div class="vb-item"><span class="vb-label">Full Name</span><span class="vb-val">{{ voter.get('name','–') }}</span></div>
+        <div class="vb-item"><span class="vb-label">Age</span><span class="vb-val">{{ voter.get('age','–') }}</span></div>
+        <div class="vb-item"><span class="vb-label">Phone</span><span class="vb-val">{{ voter.get('phone','–') }}</span></div>
+        <div class="vb-item"><span class="vb-label">Email</span><span class="vb-val">{{ voter.get('email','–') }}</span></div>
+        <div class="vb-item"><span class="vb-label">Aadhaar No.</span><span class="vb-val">{{ voter.get('aadhar_number','–') }}</span></div>
+        <div class="vb-item"><span class="vb-label">PAN No.</span><span class="vb-val">{{ voter.get('pan_number','–') }}</span></div>
+        <div class="vb-item" style="min-width:220px;"><span class="vb-label">Address</span><span class="vb-val">{{ voter.get('address','–') }}</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h4 class="mb-0" style="font-weight:600;">🗳️ Select Your Candidate</h4>
+      </div>
+      <div class="card-body p-4">
+        <div class="alert alert-success py-2">
+          <i class="bi bi-check-circle-fill"></i>
+          <strong>Identity Verified!</strong> Cast your vote below. This is a one-time action.
+        </div>
+
+        {% if candidates %}
+        <div class="row" id="candidatesList">
+          {% for candidate in candidates %}
+          <div class="col-md-6 col-lg-4 mb-3">
+            <div class="candidate-card card h-100"
+                 data-candidate-id="{{ candidate.candidate_id }}"
+                 onclick="selectCandidate(this, '{{ candidate.candidate_id }}')">
+              <div class="card-body">
+                <div class="candidate-icon">🏅</div>
+                <h4>{{ candidate.name }}</h4>
+                <div class="party">{{ candidate.party }}</div>
+                <div class="selected-badge">✓ Selected</div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <hr class="my-4">
+
+        <div class="d-grid">
+          <button type="button" class="btn btn-primary btn-lg" id="submitVoteBtn" disabled>
+            <i class="bi bi-check-circle"></i> Submit My Vote
+          </button>
+        </div>
+        {% else %}
+        <div class="alert alert-warning">No candidates available for voting.</div>
+        {% endif %}
+
+        <div id="voteMsg" class="mt-3"></div>
+      </div>
+    </div><!-- card -->
+  </div>
+</div>
+
 {% endblock %}
 
 {% block extra_js %}
 <script>
-const candidateCards = document.querySelectorAll('.candidate-card');
-const submitBtn = document.getElementById('submitVoteBtn');
-let selectedCandidate = null;
+  let selectedDocType = 'aadhar';
+  let selectedFile = null;
+  let selectedCandidate = null;
 
-candidateCards.forEach(card => {
-    card.addEventListener('click', function() {
-        candidateCards.forEach(c => c.classList.remove('border-primary', 'border-3'));
-        
-        this.classList.add('border-primary', 'border-3');
-        
-        const candidateId = this.dataset.candidateId;
-        const radio = this.querySelector('input[type="radio"]');
-        radio.checked = true;
-        selectedCandidate = candidateId;
-        
-        submitBtn.disabled = false;
-    });
-});
+  // Show vote area after modal is done
+  function showVoteArea() {
+    document.getElementById('docModal').style.display = 'none';
+    document.getElementById('voteArea').style.removeProperty('display');
+  }
 
-document.querySelectorAll('input[name="candidate"]').forEach(radio => {
-    radio.addEventListener('change', function() {
-        selectedCandidate = this.value;
-        submitBtn.disabled = false;
-    });
-});
+  // ── Document type selection ──────────────────────────
+  function selectDocType(type) {
+    selectedDocType = type;
+    document.querySelectorAll('.doc-type-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('btnAadhar').classList.toggle('active', type === 'aadhar');
+    document.getElementById('btnPan').classList.toggle('active', type === 'pan');
+  }
 
-submitBtn.addEventListener('click', function() {
-    if (!selectedCandidate) {
-        alert('Please select a candidate!');
-        return;
+  // ── File input ───────────────────────────────────────
+  document.getElementById('docFileInput').addEventListener('change', function() {
+    handleFileSelect(this.files[0]);
+  });
+
+  const dropZone = document.getElementById('dropZone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('dragover');
+    handleFileSelect(e.dataTransfer.files[0]);
+  });
+
+  function handleFileSelect(file) {
+    if (!file) return;
+    const allowed = ['image/jpeg','image/png','application/pdf'];
+    if (!allowed.includes(file.type)) {
+      document.getElementById('uploadMsg').innerHTML =
+        '<div class="alert alert-danger py-2">Only JPG, PNG, or PDF files are allowed.</div>';
+      return;
     }
-    
-    if (!confirm('Are you sure you want to submit your vote? This action cannot be undone.')) {
-        return;
+    if (file.size > 5 * 1024 * 1024) {
+      document.getElementById('uploadMsg').innerHTML =
+        '<div class="alert alert-danger py-2">File size must be under 5 MB.</div>';
+      return;
     }
-    
-    const data = {
-        candidate_id: selectedCandidate
-    };
-    
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Submitting...';
-    
-    fetch('/submit_vote', {
+    selectedFile = file;
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('fileInfo').style.display = 'block';
+    document.getElementById('uploadSubmitBtn').disabled = false;
+    document.getElementById('uploadMsg').innerHTML = '';
+  }
+
+  // ── Upload document ──────────────────────────────────
+  async function submitDocument() {
+    if (!selectedFile) return;
+    const btn = document.getElementById('uploadSubmitBtn');
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Uploading…';
+
+    const formData = new FormData();
+    formData.append('document', selectedFile);
+    formData.append('doc_type', selectedDocType);
+
+    try {
+      const res = await fetch('/upload_document', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById('uploadMsg').innerHTML =
+          '<div class="alert alert-success py-2">✅ ' + data.message + '</div>';
+        setTimeout(showVoteArea, 900);
+      } else {
+        document.getElementById('uploadMsg').innerHTML =
+          '<div class="alert alert-danger py-2">' + data.message + '</div>';
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    } catch(err) {
+      document.getElementById('uploadMsg').innerHTML =
+        '<div class="alert alert-danger py-2">Upload failed: ' + err.message + '</div>';
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
+
+  function skipUpload() {
+    if (!confirm('Skipping document upload is not recommended. Proceed anyway?')) return;
+    showVoteArea();
+  }
+
+  // ── Candidate selection ──────────────────────────────
+  function selectCandidate(card, candidateId) {
+    document.querySelectorAll('.candidate-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedCandidate = candidateId;
+    document.getElementById('submitVoteBtn').disabled = false;
+  }
+
+  // ── Submit vote ──────────────────────────────────────
+  document.getElementById('submitVoteBtn')?.addEventListener('click', async function() {
+    if (!selectedCandidate) { alert('Please select a candidate!'); return; }
+    if (!confirm('Are you sure you want to submit your vote? This action cannot be undone.')) return;
+
+    this.disabled = true;
+    this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Submitting…';
+
+    try {
+      const res = await fetch('/submit_vote', {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(data)
-    })
-    .then(response => response.json())
-    .then(data => {
-        const messageDiv = document.getElementById('message');
-        if (data.success) {
-            messageDiv.innerHTML = `<div class="alert alert-success"><h5>${data.message}</h5></div>`;
-            document.getElementById('candidatesList').style.display = 'none';
-            submitBtn.style.display = 'none';
-            setTimeout(() => {
-                window.location.href = '/';
-            }, 3000);
-        } else {
-            messageDiv.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="bi bi-check-circle"></i> Submit My Vote';
-        }
-    })
-    .catch(error => {
-        document.getElementById('message').innerHTML = `<div class="alert alert-danger">Error: ${error}</div>`;
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="bi bi-check-circle"></i> Submit My Vote';
-    });
-});
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({candidate_id: selectedCandidate})
+      });
+      const data = await res.json();
+      const voteMsg = document.getElementById('voteMsg');
+      if (data.success) {
+        voteMsg.innerHTML = `<div class="alert alert-success"><h5>${data.message}</h5></div>`;
+        document.getElementById('candidatesList').style.display = 'none';
+        document.getElementById('submitVoteBtn').style.display = 'none';
+        setTimeout(() => window.location.href = '/', 3000);
+      } else {
+        voteMsg.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+        this.disabled = false;
+        this.innerHTML = '<i class="bi bi-check-circle"></i> Submit My Vote';
+      }
+    } catch(err) {
+      document.getElementById('voteMsg').innerHTML =
+        `<div class="alert alert-danger">Error: ${err.message}</div>`;
+      this.disabled = false;
+      this.innerHTML = '<i class="bi bi-check-circle"></i> Submit My Vote';
+    }
+  });
 </script>
 {% endblock %}
