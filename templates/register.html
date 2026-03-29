@@ -19,8 +19,14 @@
                             </div>
                             
                             <div class="mb-3">
-                                <label class="form-label">Aadhar Number</label>
-                                <input type="text" class="form-control" id="aadhar_number" maxlength="12" pattern="[0-9]{12}" required>
+                                <label class="form-label">Voter ID / EPIC Number <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="epic_number" maxlength="10" required>
+                                <small class="text-muted">10-character EPIC number</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Aadhar Number (Optional)</label>
+                                <input type="text" class="form-control" id="aadhar_number" maxlength="12" pattern="[0-9]{12}">
                                 <small class="text-muted">12-digit Aadhar number</small>
                             </div>
                             
@@ -133,17 +139,19 @@ document.getElementById('registerBtn').addEventListener('click', function() {
     }
     
     const name = document.getElementById('name').value;
+    const epic_number = document.getElementById('epic_number').value;
     const aadhar_number = document.getElementById('aadhar_number').value;
     const phone = document.getElementById('phone').value;
     const email = document.getElementById('email').value;
     
-    if (!name || !aadhar_number || !phone || !email) {
-        alert('Please fill all fields!');
+    if (!name || !epic_number || !phone || !email) {
+        alert('Please fill all required fields!');
         return;
     }
     
     const data = {
         name: name,
+        epic_number: epic_number,
         aadhar_number: aadhar_number,
         phone: phone,
         email: email,

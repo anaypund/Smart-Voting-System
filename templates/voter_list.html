@@ -52,7 +52,7 @@
         Total registered voters: <strong>{{ voters|length }}</strong>
       </span>
       <input type="text" class="form-control search-box"
-             id="searchInput" placeholder="🔍 Search by name, Aadhaar or PAN…">
+             id="searchInput" placeholder="🔍 Search by name, Voter ID or Aadhaar…">
     </div>
 
     {% if voters %}
@@ -64,7 +64,7 @@
             <th>Full Name</th>
             <th>Age</th>
             <th>Aadhaar No.</th>
-            <th>PAN No.</th>
+            <th>Voter ID / EPIC</th>
             <th>Phone</th>
             <th>Email</th>
             <th>Address</th>
@@ -78,7 +78,7 @@
             <td><strong>{{ v.name }}</strong></td>
             <td>{{ v.age }}</td>
             <td class="font-monospace">{{ v.aadhar_number }}</td>
-            <td class="font-monospace">{{ v.pan_number }}</td>
+            <td class="font-monospace">{{ v.epic_number }}</td>
             <td>{{ v.phone }}</td>
             <td>{{ v.email }}</td>
             <td>{{ v.address }}</td>

@@ -26,14 +26,14 @@ def seed_test_voters():
     test_voters = [
         {
             "name": "Narendra Modi",
-            "aadhar_number": "111111111111",
+            "epic_number": "MODI000001",
             "phone": "9999999991",
             "email": "modi@test.com",
             "photo_filename": "Narendra Modi_1762070639506.jpg"
         },
         {
             "name": "Barack Obama",
-            "aadhar_number": "222222222222",
+            "epic_number": "OBAMA00001",
             "phone": "9999999992",
             "email": "obama@test.com",
             "photo_filename": "Barack Obama_1762070639506.jpg"
@@ -41,7 +41,7 @@ def seed_test_voters():
     ]
     
     for voter in test_voters:
-        existing = voters_collection.find_one({"aadhar_number": voter["aadhar_number"]})
+        existing = voters_collection.find_one({"epic_number": voter["epic_number"]})
         if existing:
             print(f"Voter {voter['name']} already exists, skipping...")
             continue
@@ -57,12 +57,12 @@ def seed_test_voters():
             print(f"Could not encode face for {voter['name']}")
             continue
         
-        encoding_filename = f"{voter['aadhar_number']}.npy"
+        encoding_filename = f"{voter['epic_number']}.npy"
         encoding_path = os.path.join('known_faces', encoding_filename)
         save_face_encoding(encoding, encoding_path)
         
         voter_data = {
-            "aadhar_number": voter["aadhar_number"],
+            "epic_number": voter["epic_number"],
             "name": voter["name"],
             "email": voter["email"],
             "phone": voter["phone"],

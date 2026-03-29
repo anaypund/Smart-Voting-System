@@ -84,13 +84,13 @@
 
         <!-- ─── PANEL 1: Voter eligibility check ─── -->
         <div class="panel active" id="panel1">
-          <p class="lead mb-3">Enter your Aadhaar or PAN number to check eligibility.</p>
+          <p class="lead mb-3">Enter your Voter ID / EPIC or Aadhaar number to check eligibility.</p>
 
           <form id="voterForm">
             <div class="mb-3">
-              <label class="form-label fw-semibold">Aadhaar Number <small class="text-muted">(12 digits)</small> or PAN <small class="text-muted">(10 chars)</small></label>
+              <label class="form-label fw-semibold">Voter ID / EPIC <small class="text-muted">(10 chars)</small> or Aadhaar <small class="text-muted">(12 digits)</small></label>
               <input type="text" class="form-control form-control-lg" id="identifier"
-                     placeholder="e.g. 123456789012 or ABCDE1234F"
+                     placeholder="e.g. ABC1234567 or 123456789012"
                      maxlength="12" required autocomplete="off" style="text-transform:uppercase;">
             </div>
             <div class="d-grid">
@@ -111,7 +111,7 @@
                 <div class="vi-item"><span class="vi-label">Email</span><span class="vi-val" id="vi-email">–</span></div>
                 <div class="vi-item"><span class="vi-label">Phone</span><span class="vi-val" id="vi-phone">–</span></div>
                 <div class="vi-item"><span class="vi-label">Aadhaar No.</span><span class="vi-val" id="vi-aadhar">–</span></div>
-                <div class="vi-item"><span class="vi-label">PAN No.</span><span class="vi-val" id="vi-pan">–</span></div>
+                <div class="vi-item"><span class="vi-label">Voter ID / EPIC</span><span class="vi-val" id="vi-epic">–</span></div>
                 <div class="vi-item"><span class="vi-label">Age</span><span class="vi-val" id="vi-age">–</span></div>
                 <div class="vi-item" style="min-width:240px;"><span class="vi-label">Address</span><span class="vi-val" id="vi-address">–</span></div>
               </div>
@@ -222,8 +222,8 @@
         document.getElementById('vi-name').textContent    = v.name    || '–';
         document.getElementById('vi-email').textContent   = v.email   || '–';
         document.getElementById('vi-phone').textContent   = v.phone   || '–';
+        document.getElementById('vi-epic').textContent    = v.epic    || '–';
         document.getElementById('vi-aadhar').textContent  = v.aadhar  || '–';
-        document.getElementById('vi-pan').textContent     = v.pan     || '–';
         document.getElementById('vi-age').textContent     = v.age     || '–';
         document.getElementById('vi-address').textContent = v.address || '–';
         document.getElementById('voterFound').style.display = 'block';

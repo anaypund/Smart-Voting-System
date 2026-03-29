@@ -14,7 +14,7 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 
 # ─────────────────────────────────────────────────────────
-# STEP 1 – Voter eligibility check (Aadhaar / PAN)
+# STEP 1 – Voter eligibility check (Voter ID / Aadhaar)
 # ─────────────────────────────────────────────────────────
 
 @vote_bp.route('/vote', methods=['GET'])
@@ -31,7 +31,7 @@ def verify_voter():
 
         if not identifier:
             return jsonify({'success': False,
-                            'message': 'Please enter your Aadhaar or PAN number.'}), 400
+                            'message': 'Please enter your Voter ID/EPIC or Aadhaar number.'}), 400
 
         voter = find_voter(identifier)
 
@@ -44,8 +44,8 @@ def verify_voter():
 
         # Check if already voted
         votes_collection = get_votes_collection()
-        aadhar = voter.get('aadhar_number', '')
-        if votes_collection.find_one({'aadhar_number': aadhar}):
+        epic = voter.get('epic_number', '')
+        if votes_collection.find_one({'epic_number': epic}):
             return jsonify({'success': False,
                             'message': '⚠️ You have already cast your vote!'}), 400
 
@@ -59,8 +59,8 @@ def verify_voter():
                 'name':    voter.get('name'),
                 'email':   voter.get('email'),
                 'phone':   voter.get('phone'),
+                'epic':    voter.get('epic_number'),
                 'aadhar':  voter.get('aadhar_number'),
-                'pan':     voter.get('pan_number'),
                 'age':     voter.get('age'),
                 'address': voter.get('address'),
             }
@@ -131,7 +131,7 @@ def verify_otp_route():
             return jsonify({'success': False, 'message': msg}), 400
 
         # OTP verified – promote to face-verify stage
-        session['pending_aadhar'] = voter.get('aadhar_number')
+        session['pending_epic'] = voter.get('epic_number')
         session['verified_voter'] = voter   # carry full voter details
         # Clean up pre-OTP session keys
         session.pop('pre_otp_voter', None)
@@ -152,10 +152,10 @@ def verify_otp_route():
 
 @vote_bp.route('/verify', methods=['GET'])
 def verify_page():
-    if 'pending_aadhar' not in session:
+    if 'pending_epic' not in session:
         return redirect(url_for('vote.vote_page'))
 
-    aadhar_number = session['pending_aadhar']
+    epic_number = session['pending_epic']
     voter = session.get('verified_voter') or {}
     return render_template('verify.html', voter=voter)
 
@@ -169,7 +169,7 @@ def verify_face():
         except Exception:
             pass
 
-        if 'pending_aadhar' not in session:
+        if 'pending_epic' not in session:
             return jsonify({'success': False,
                             'message': 'Please verify Aadhaar/OTP first'}), 400
 
@@ -177,23 +177,23 @@ def verify_face():
         if not image_file:
             return jsonify({'success': False, 'message': 'Image file is required'}), 400
 
-        aadhar_number = session['pending_aadhar']
+        epic_number = session['pending_epic']
         voter = session.get('verified_voter', {})
 
         import face_recognition
 
         # Try to load known face from known_faces folder (registered photo)
-        known_photo_path = os.path.join('known_faces', f'{aadhar_number}.jpg')
+        known_photo_path = os.path.join('known_faces', f'{epic_number}.jpg')
 
         # Save uploaded image temporarily
-        temp_path = f'known_faces/temp_{aadhar_number}.jpg'
+        temp_path = f'known_faces/temp_{epic_number}.jpg'
         image_file.save(temp_path)
 
         try:
             if not os.path.exists(known_photo_path):
                 # No registered photo – skip face check and allow through
-                session['verified_aadhar'] = aadhar_number
-                session.pop('pending_aadhar', None)
+                session['verified_epic'] = epic_number
+                session.pop('pending_epic', None)
                 return jsonify({'success': True,
                                 'message': 'Verified (no face photo on record).',
                                 'confidence': 1.0,
@@ -218,8 +218,8 @@ def verify_face():
             confidence = float(1 - face_distances[0])
 
             if matches[0]:
-                session['verified_aadhar'] = aadhar_number
-                session.pop('pending_aadhar', None)
+                session['verified_epic'] = epic_number
+                session.pop('pending_epic', None)
                 return jsonify({'success': True,
                                 'message': 'Face verified successfully!',
                                 'confidence': confidence,
@@ -243,7 +243,7 @@ def verify_face():
 
 @vote_bp.route('/cast_vote', methods=['GET'])
 def cast_vote_page():
-    if 'verified_aadhar' not in session:
+    if 'verified_epic' not in session:
         return redirect(url_for('vote.vote_page'))
 
     candidates_collection = get_candidates_collection()
@@ -256,13 +256,13 @@ def cast_vote_page():
 
 @vote_bp.route('/upload_document', methods=['POST'])
 def upload_document():
-    """Handle Aadhaar/PAN card image upload before voting."""
+    """Handle Voter ID/Aadhaar card image upload before voting."""
     try:
-        if 'verified_aadhar' not in session:
+        if 'verified_epic' not in session:
             return jsonify({'success': False, 'message': 'Unauthorized'}), 401
 
-        aadhar_number = session['verified_aadhar']
-        doc_type = request.form.get('doc_type', 'unknown')   # 'aadhar' or 'pan'
+        epic_number = session['verified_epic']
+        doc_type = request.form.get('doc_type', 'unknown')   # 'epic' or 'aadhar'
         doc_file = request.files.get('document')
 
         if not doc_file:
@@ -274,7 +274,7 @@ def upload_document():
             return jsonify({'success': False,
                             'message': 'Only JPG, PNG, or PDF files are allowed.'}), 400
 
-        filename = f'{aadhar_number}_{doc_type}{ext}'
+        filename = f'{epic_number}_{doc_type}{ext}'
         save_path = os.path.join(UPLOAD_FOLDER, filename)
         doc_file.save(save_path)
 
@@ -291,7 +291,7 @@ def upload_document():
 @vote_bp.route('/submit_vote', methods=['POST'])
 def submit_vote():
     try:
-        if 'verified_aadhar' not in session:
+        if 'verified_epic' not in session:
             return jsonify({'success': False,
                             'message': 'Please complete verification first'}), 400
 
@@ -302,21 +302,21 @@ def submit_vote():
             return jsonify({'success': False,
                             'message': 'Please select a candidate'}), 400
 
-        aadhar_number = session['verified_aadhar']
+        epic_number = session['verified_epic']
 
         votes_collection = get_votes_collection()
-        if votes_collection.find_one({'aadhar_number': aadhar_number}):
+        if votes_collection.find_one({'epic_number': epic_number}):
             return jsonify({'success': False,
                             'message': 'You have already voted!'}), 400
 
         vote_data = {
-            'aadhar_number': aadhar_number,
+            'epic_number': epic_number,
             'candidate_id': int(candidate_id),
             'timestamp': datetime.utcnow()
         }
         votes_collection.insert_one(vote_data)
 
-        session.pop('verified_aadhar', None)
+        session.pop('verified_epic', None)
         session.pop('verified_voter', None)
         session.pop('document_uploaded', None)
 

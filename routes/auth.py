@@ -15,25 +15,26 @@ def register_voter():
     try:
         data = request.json
         name = data.get('name')
-        aadhar_number = data.get('aadhar_number')
+        epic_number = data.get('epic_number')
+        aadhar_number = data.get('aadhar_number', '')
         phone = data.get('phone')
         email = data.get('email')
         image_data = data.get('image_data')
         
-        if not all([name, aadhar_number, phone, email, image_data]):
-            return jsonify({'success': False, 'message': 'All fields are required'}), 400
+        if not all([name, epic_number, phone, email, image_data]):
+            return jsonify({'success': False, 'message': 'All required fields must be filled'}), 400
         
         voters_collection = get_voters_collection()
         
-        existing_voter = voters_collection.find_one({'aadhar_number': aadhar_number})
+        existing_voter = voters_collection.find_one({'epic_number': epic_number})
         if existing_voter:
-            return jsonify({'success': False, 'message': 'Aadhar number already registered'}), 400
+            return jsonify({'success': False, 'message': 'Voter ID/EPIC already registered'}), 400
         
         # Validate image data
         if not image_data.startswith('data:image'):
             return jsonify({'success': False, 'message': 'Invalid image format'}), 400
         
-        photo_filename = f"{aadhar_number}.jpg"
+        photo_filename = f"{epic_number}.jpg"
         photo_path = os.path.join('known_faces', photo_filename)
         
         import base64
@@ -56,11 +57,12 @@ def register_voter():
             os.remove(photo_path)
             return jsonify({'success': False, 'message': 'No face detected in the image. Please ensure your face is clearly visible and try again.'}), 400
         
-        encoding_filename = f"{aadhar_number}.npy"
+        encoding_filename = f"{epic_number}.npy"
         encoding_path = os.path.join('known_faces', encoding_filename)
         save_face_encoding(face_encoding, encoding_path)
         
         voter_data = {
+            'epic_number': epic_number,
             'aadhar_number': aadhar_number,
             'name': name,
             'email': email,

@@ -1,11 +1,11 @@
-name,aadhar_number,pan_number,phone,email,age,address
-Anay Pund,123456789012,ABCDE1234F,9876543210,pundanay360@gmail.com,22,Pune Maharashtra
-Ravi Sharma,234567890123,BCDEF2345G,9123456789,ravi.sharma@example.com,35,Mumbai Maharashtra
-Priya Patel,345678901234,CDEFG3456H,9234567890,priya.patel@example.com,28,Ahmedabad Gujarat
-Amit Kumar,456789012345,DEFGH4567I,9345678901,amit.kumar@example.com,45,Delhi
-Sneha Reddy,567890123456,EFGHI5678J,9456789012,sneha.reddy@example.com,31,Hyderabad Telangana
-Rahul Verma,678901234567,FGHIJ6789K,9567890123,rahul.verma@example.com,26,Bangalore Karnataka
-Pooja Singh,789012345678,GHIJK7890L,9678901234,pooja.singh@example.com,33,Jaipur Rajasthan
-Karan Mehta,890123456789,HIJKL8901M,9789012345,karan.mehta@example.com,41,Chennai Tamil Nadu
-Divya Nair,901234567890,IJKLM9012N,9890123456,divya.nair@example.com,29,Kochi Kerala
-Arjun Desai,012345678901,JKLMN0123O,9901234567,arjun.desai@example.com,38,Surat Gujarat
+name,epic_number,aadhar_number,phone,email,age,address
+Anay Pund,ABC1234567,123456789012,9876543210,pundanay360@gmail.com,22,Pune Maharashtra
+Ravi Sharma,BCD2345678,234567890123,9123456789,ravi.sharma@example.com,35,Mumbai Maharashtra
+Priya Patel,CDE3456789,345678901234,9234567890,priya.patel@example.com,28,Ahmedabad Gujarat
+Amit Kumar,DEF4567890,456789012345,9345678901,amit.kumar@example.com,45,Delhi
+Sneha Reddy,EFG5678901,567890123456,9456789012,sneha.reddy@example.com,31,Hyderabad Telangana
+Rahul Verma,FGH6789012,678901234567,9567890123,rahul.verma@example.com,26,Bangalore Karnataka
+Pooja Singh,GHI7890123,789012345678,9678901234,pooja.singh@example.com,33,Jaipur Rajasthan
+Karan Mehta,HIJ8901234,890123456789,9789012345,karan.mehta@example.com,41,Chennai Tamil Nadu
+Divya Nair,IJK9012345,901234567890,9890123456,divya.nair@example.com,29,Kochi Kerala
+Arjun Desai,JKL0123456,012345678901,9901234567,arjun.desai@example.com,38,Surat Gujarat

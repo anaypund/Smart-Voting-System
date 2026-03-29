@@ -80,14 +80,14 @@
 <div class="modal-overlay" id="docModal">
   <div class="modal-box">
     <h5>📎 Upload Identity Document</h5>
-    <p>To proceed with voting, please upload a photo of your Aadhaar Card or PAN Card for verification.</p>
+    <p>To proceed with voting, please upload a photo of your Voter ID Card or Aadhaar Card for verification.</p>
 
     <div class="doc-type-btns">
-      <div class="doc-type-btn active" data-type="aadhar" id="btnAadhar" onclick="selectDocType('aadhar')">
-        🪪 Aadhaar Card
+      <div class="doc-type-btn active" data-type="epic" id="btnEpic" onclick="selectDocType('epic')">
+        🪪 Voter ID
       </div>
-      <div class="doc-type-btn" data-type="pan" id="btnPan" onclick="selectDocType('pan')">
-        💳 PAN Card
+      <div class="doc-type-btn" data-type="aadhar" id="btnAadhar" onclick="selectDocType('aadhar')">
+        🪪 Aadhaar Card
       </div>
     </div>
 
@@ -124,7 +124,7 @@
         <div class="vb-item"><span class="vb-label">Phone</span><span class="vb-val">{{ voter.get('phone','–') }}</span></div>
         <div class="vb-item"><span class="vb-label">Email</span><span class="vb-val">{{ voter.get('email','–') }}</span></div>
         <div class="vb-item"><span class="vb-label">Aadhaar No.</span><span class="vb-val">{{ voter.get('aadhar_number','–') }}</span></div>
-        <div class="vb-item"><span class="vb-label">PAN No.</span><span class="vb-val">{{ voter.get('pan_number','–') }}</span></div>
+        <div class="vb-item"><span class="vb-label">Voter ID / EPIC</span><span class="vb-val">{{ voter.get('epic_number','–') }}</span></div>
         <div class="vb-item" style="min-width:220px;"><span class="vb-label">Address</span><span class="vb-val">{{ voter.get('address','–') }}</span></div>
       </div>
     </div>
@@ -178,7 +178,7 @@
 
 {% block extra_js %}
 <script>
-  let selectedDocType = 'aadhar';
+  let selectedDocType = 'epic';
   let selectedFile = null;
   let selectedCandidate = null;
 
@@ -192,8 +192,8 @@
   function selectDocType(type) {
     selectedDocType = type;
     document.querySelectorAll('.doc-type-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('btnEpic').classList.toggle('active', type === 'epic');
     document.getElementById('btnAadhar').classList.toggle('active', type === 'aadhar');
-    document.getElementById('btnPan').classList.toggle('active', type === 'pan');
   }
 
   // ── File input ───────────────────────────────────────
